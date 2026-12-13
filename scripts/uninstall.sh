@@ -49,7 +49,7 @@ echo "Meeting CRM at $DIR will be removed. This deletes:"
 echo "  - the local database for project \"$PROJECT_ID\": all meetings, people, promises, notes and transcripts"
 [ -n "$VOLUMES" ] && printf '      docker volume %s\n' $VOLUMES
 echo "  - the app and agent helper (stopped first), logs and caches in $DIR/.run and $DIR/scripts/wispr-sync/cache"
-if [ ${#JOBS[@]} -gt 0 ]; then printf '  - background sync job %s\n' "${JOBS[@]}"; else echo "  - background sync jobs: none found for this folder"; fi
+if [ ${#JOBS[@]} -gt 0 ]; then printf '  - background sync job %s\n' ${JOBS[@]+"${JOBS[@]}"}; else echo "  - background sync jobs: none found for this folder"; fi
 [ "$MCP_YES" = 1 ] && echo "  - the Claude Code connection \"meeting-crm\" (claude mcp remove)" || echo "  - Claude Code connection: not registered for this folder"
 if [ "$KEEP" = 1 ]; then echo "  - the install folder is KEPT (--keep-code)"; else echo "  - the install folder itself: $DIR"; fi
 echo "Not touched: your Claude account, the Wispr Flow connector, other installs."
@@ -74,7 +74,7 @@ main() {
 
   echo "== Removing background sync jobs"
   UID_NUM="$(id -u)"
-  for f in "${JOBS[@]}"; do
+  for f in ${JOBS[@]+"${JOBS[@]}"}; do
     label="$(basename "$f" .plist)"
     launchctl bootout "gui/$UID_NUM/$label" 2>/dev/null || true
     rm -f "$f" && echo "removed $label"
