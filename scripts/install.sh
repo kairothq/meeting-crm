@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# One-command installer for macOS (also fine on Linux, minus launchd).
+#   bash scripts/install.sh                      # interactive
+#   curl -fsSL <raw url>/scripts/install.sh | bash
+# Flags (all optional, they skip the matching question):
+#   --dir PATH            where to install (default ~/meeting-crm; if you run it inside a checkout, that checkout)
+#   --repo URL            git url or local path to clone from (default: REPO_URL below)
+#   --name "First Last"   your name        --email you@example.com
+#   --wispr-name NAME     what Wispr Flow calls you in transcripts
+#   --launchd             also turn on automatic sync now (otherwise the setup wizard offers it)
+#   --dry-run             only check the requirements and print what would happen
+#   --no-open             do not open the browser
+#   --ports-prefix 553    use a second Supabase stack on 553xx ports (for testing next to another install)
+#   --project-id ID       Supabase project id (default: slug of the product name)
+#   --vite-port N  --helper-port N
+set -euo pipefail
+
+REPO_URL_DEFAULT="https://github.com/kairothq/meeting-crm" # placeholder, set when the public repo exists
+SLUG="meeting-crm"
+DIR=""; REPO="$REPO_URL_DEFAULT"; NAME=""; EMAIL=""; WISPR_NAME=""; LAUNCHD=""; OPEN=1
+PREFIX=""; PROJECT_ID=""; VITE_PORT=5173; HELPER_PORT=8766; DRY=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) DIR="$2"; shift 2;; --repo) REPO="$2"; shift 2;; --name) NAME="$2"; shift 2;;
+    --email) EMAIL="$2"; shift 2;; --wispr-name) WISPR_NAME="$2"; shift 2;;
+    --launchd) LAUNCHD=yes; shift;; --no-open) OPEN=0; shift;; --dry-run) DRY=1; shift;;
+    --ports-prefix) PREFIX="$2"; shift 2;; --project-id) PROJECT_ID="$2"; shift 2;;
+    --vite-port) VITE_PORT="$2"; shift 2;; --helper-port) HELPER_PORT="$2"; shift 2;;
+    *) echo "unknown flag $1" >&2; exit 2;;
+  esac
+done
+
+say() { printf '\n== %s\n' "$*"; }
+die() { echo "ERROR: $*" >&2; exit 1; }
+ask() { # var prompt default
+  local v="${!1:-}"; [ -n "$v" ] && return
+  if [ -t 0 ] || [ -e /dev/tty ]; then read -r -p "$2${3:+ [$3]}: " v </dev/tty || true; fi
+  printf -v "$1" '%s' "${v:-${3:-}}"
+}
+
+say "1/9 Checking requirements"
+command -v git >/dev/null || die "git is missing. Install Xcode command line tools: xcode-select --install"
+command -v node >/dev/null || die "Node 22+ is missing. Install it: brew install node"
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+[ "$NODE_MAJOR" -ge 22 ] || die "Node $NODE_MAJOR found, need 22 or newer (node --experimental-strip-types is used)."
+command -v docker >/dev/null || die "Docker is missing. Install Docker Desktop or Colima (brew install colima docker && colima start)."
+docker info >/dev/null 2>&1 || die "Docker is installed but not running. Start Docker Desktop, or run: colima start"
+command -v claude >/dev/null || echo "WARNING: the claude CLI was not found. The app works, but sync and AI features need Claude Code (https://claude.com/claude-code)."
+
+if [ "$DRY" = 1 ]; then
+  say "Dry run: requirements are fine. A real run would now:"
+  printf '  %s\n' "clone $REPO into ${DIR:-$HOME/$SLUG}" "npm install" "ask for your name and email, generate a password" \
+    "npx supabase start, apply migrations, load the demo data, create your login" "start the app and the agent helper (scripts/run.sh start)" \
+    "open the browser at the setup wizard (/#/setup)"
+  exit 0
+fi
+
+say "2/9 Getting the code"
+if [ -z "$DIR" ]; then
+  if [ -f "$(dirname "$0")/../package.json" ] && grep -q '"wispr:sync"' "$(dirname "$0")/../package.json" 2>/dev/null; then
+    DIR="$(cd "$(dirname "$0")/.." && pwd)"
+  else DIR="$HOME/$SLUG"; fi
+fi
+if [ -f "$DIR/package.json" ]; then echo "Using existing checkout at $DIR"
+else git clone --depth 1 "$REPO" "$DIR"; fi
+cd "$DIR"
+
+say "3/9 Installing dependencies"
+npm install --no-audit --no-fund
+
+say "4/9 Your details"
+ask NAME "Your name" "$(id -F 2>/dev/null || whoami)"
+ask EMAIL "Your email (this is your login on this Mac only)" ""
+[ -n "$EMAIL" ] || die "An email is required."
+ask WISPR_NAME "What does Wispr Flow call you in transcripts (your speaker name)?" "${NAME%% *}"
+FIRST="${NAME%% *}"; LAST=""; [ "$NAME" != "$FIRST" ] && LAST="${NAME#* }"
+# node, not `tr </dev/urandom | head`: with pipefail that pipe dies of SIGPIPE (exit 141)
+PASSWORD="$(node -e 'process.stdout.write(require("crypto").randomBytes(12).toString("base64url"))')"
+
+if [ -n "$PREFIX" ] || [ -n "$PROJECT_ID" ]; then
+  say "Using a separate Supabase stack"
+  PROJECT_ID="${PROJECT_ID:-$SLUG-$PREFIX}"
+  sed -i.bak -E "s/^project_id = .*/project_id = \"$PROJECT_ID\"/" supabase/config.toml
+  [ -n "$PREFIX" ] && sed -i.bak -E "s/^((port|shadow_port|smtp_port|pop3_port|vector_port) = )543([0-9]{2})/\1${PREFIX}\3/" supabase/config.toml
+  rm -f supabase/config.toml.bak
+fi
+
+say "5/9 Starting the local database (first run downloads Docker images, a few minutes)"
+npx supabase start ${SUPABASE_EXCLUDE:+-x "$SUPABASE_EXCLUDE"}
+say "6/9 Applying migrations"
+npx supabase migration up --local 2>&1 | tail -3 || true
+STATUS="$(npx supabase status -o json 2>/dev/null | sed -n '/^{/,$p')"
+jget() { printf '%s' "$STATUS" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[process.argv[1]]||""))' "$1"; }
+cat > .env.development.local <<EOF
+VITE_SUPABASE_URL=$(jget API_URL)
+VITE_SB_PUBLISHABLE_KEY=$(jget PUBLISHABLE_KEY)
+EOF
+
+say "7/9 Loading the demo data and creating your login"
+OWNER_EMAIL="$EMAIL" OWNER_FIRST_NAME="$FIRST" OWNER_LAST_NAME="$LAST" WISPR_ACCOUNT_NAME="$WISPR_NAME" SEED_PASSWORD="$PASSWORD" \
+  node --experimental-strip-types --no-warnings scripts/seed/load.ts --demo --reset
+mkdir -p .run
+printf 'email: %s\npassword: %s\n' "$EMAIL" "$PASSWORD" > .run/login.txt && chmod 600 .run/login.txt
+
+say "8/9 Starting the app and the agent helper"
+VITE_PORT="$VITE_PORT" AGENT_HELPER_PORT="$HELPER_PORT" bash scripts/run.sh start
+URL="http://localhost:$VITE_PORT"
+
+say "9/9 Finishing up"
+printf '{"reviewEmail":"%s","senderGmail":""}\n' "$EMAIL" > .run/owner.json && chmod 600 .run/owner.json
+case "$LAUNCHD" in y*|Y*) npm run auto:install || echo "Could not install automatic sync now. The setup wizard can do it later.";; esac
+
+[ "$OPEN" = 1 ] && command -v open >/dev/null && open "$URL/#/setup" || true
+cat <<EOF
+
+Done. Open $URL/#/setup  (the setup wizard connects Claude, Wispr Flow and your calendar)
+  Login:    $EMAIL
+  Password: $PASSWORD   (also saved in $DIR/.run/login.txt)
+Until you finish the wizard the app shows a demo dataset.
+Stop: bash scripts/run.sh stop    Start again: bash scripts/run.sh start
+EOF

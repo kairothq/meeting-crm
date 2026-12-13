@@ -1,0 +1,8 @@
+{
+  "name": "meeting-crm",
+  "version": "0.1.0",
+  "description": "Meeting CRM: a free local CRM that fills itself in from your Wispr Flow meetings, using your own Claude.",
+  "homepage": "https://github.com/kairothq/meeting-crm",
+  "repository": "https://github.com/kairothq/meeting-crm",
+  "license": "MIT"
+}

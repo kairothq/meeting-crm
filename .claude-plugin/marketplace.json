@@ -1,0 +1,13 @@
+{
+  "name": "meeting-crm",
+  "owner": {
+    "name": "kairothq"
+  },
+  "plugins": [
+    {
+      "name": "meeting-crm",
+      "source": "./plugin",
+      "description": "Install and run Meeting CRM on your Mac."
+    }
+  ]
+}
