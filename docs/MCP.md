@@ -4,7 +4,7 @@ Lets any MCP app on this Mac (Claude Code, Claude Desktop, Cursor, other agents)
 
 Run: `npm run mcp` (stdio). The local Supabase stack must be up (`npx supabase start`); `ask` also needs the agent helper (`npm run agent:helper`).
 
-Register:
+Register: the installer does this for you when Claude Code is installed (skip with `--no-mcp`). By hand:
 - Claude Code: `claude mcp add -s user meeting-crm -- node --experimental-strip-types --no-warnings "<repo>/scripts/mcp/server.ts"`
 - Claude Desktop: add to `~/Library/Application Support/Claude/claude_desktop_config.json` under `mcpServers` with `command` = full path to node, the same `args`, and an `env.PATH` that includes node, npx and docker.
 

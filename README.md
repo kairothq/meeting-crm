@@ -54,6 +54,10 @@ The wizard has six steps, each with a button and a green check:
 
 You can come back any time at `http://localhost:5173/#/setup`.
 
+## Use it from Claude Code (MCP)
+
+The installer registers a `meeting-crm` MCP server in Claude Code, so any Claude Code session can read your calls, promises, people and deals, and ask your meetings questions. Try: "use meeting-crm, what promises are late?". Details and Claude Desktop setup: `docs/MCP.md`.
+
 ## Everyday use
 
 ```sh

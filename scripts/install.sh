@@ -10,6 +10,7 @@
 #   --launchd             also turn on automatic sync now (otherwise the setup wizard offers it)
 #   --dry-run             only check the requirements and print what would happen
 #   --no-open             do not open the browser
+#   --no-mcp              do not register the meeting-crm MCP server in Claude Code
 #   --ports-prefix 553    use a second Supabase stack on 553xx ports (for testing next to another install)
 #   --project-id ID       Supabase project id (default: slug of the product name)
 #   --vite-port N  --helper-port N
@@ -18,12 +19,12 @@ set -euo pipefail
 REPO_URL_DEFAULT="https://github.com/kairothq/meeting-crm" # placeholder, set when the public repo exists
 SLUG="meeting-crm"
 DIR=""; REPO="$REPO_URL_DEFAULT"; NAME=""; EMAIL=""; WISPR_NAME=""; LAUNCHD=""; OPEN=1
-PREFIX=""; PROJECT_ID=""; VITE_PORT=5173; HELPER_PORT=8766; DRY=0
+PREFIX=""; PROJECT_ID=""; VITE_PORT=5173; HELPER_PORT=8766; DRY=0; MCP=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) DIR="$2"; shift 2;; --repo) REPO="$2"; shift 2;; --name) NAME="$2"; shift 2;;
     --email) EMAIL="$2"; shift 2;; --wispr-name) WISPR_NAME="$2"; shift 2;;
-    --launchd) LAUNCHD=yes; shift;; --no-open) OPEN=0; shift;; --dry-run) DRY=1; shift;;
+    --launchd) LAUNCHD=yes; shift;; --no-mcp) MCP=0; shift;; --no-open) OPEN=0; shift;; --dry-run) DRY=1; shift;;
     --ports-prefix) PREFIX="$2"; shift 2;; --project-id) PROJECT_ID="$2"; shift 2;;
     --vite-port) VITE_PORT="$2"; shift 2;; --helper-port) HELPER_PORT="$2"; shift 2;;
     *) echo "unknown flag $1" >&2; exit 2;;
@@ -51,7 +52,7 @@ if [ "$DRY" = 1 ]; then
   say "Dry run: requirements are fine. A real run would now:"
   printf '  %s\n' "clone $REPO into ${DIR:-$HOME/$SLUG}" "npm install" "ask for your name and email, generate a password" \
     "npx supabase start, apply migrations, load the demo data, create your login" "start the app and the agent helper (scripts/run.sh start)" \
-    "open the browser at the setup wizard (/#/setup)"
+    "register the meeting-crm MCP server in Claude Code (skip with --no-mcp)" "open the browser at the setup wizard (/#/setup)"
   exit 0
 fi
 
@@ -110,6 +111,19 @@ say "9/9 Finishing up"
 printf '{"reviewEmail":"%s","senderGmail":""}\n' "$EMAIL" > .run/owner.json && chmod 600 .run/owner.json
 case "$LAUNCHD" in y*|Y*) npm run auto:install || echo "Could not install automatic sync now. The setup wizard can do it later.";; esac
 
+# Let Claude Code (and any MCP app) use the CRM: meetings, promises, people, deals, Ask.
+MCP_NOTE=""
+if [ "$MCP" = 1 ] && command -v claude >/dev/null; then
+  if claude mcp get meeting-crm >/dev/null 2>&1; then
+    MCP_NOTE="MCP: a 'meeting-crm' server is already registered in Claude Code, left as it is (see docs/MCP.md)."
+  elif claude mcp add -s user meeting-crm -e CRM_EMAIL="$EMAIL" -e CRM_PASSWORD="$PASSWORD" -- \
+      "$(command -v node)" --experimental-strip-types --no-warnings "$PWD/scripts/mcp/server.ts" >/dev/null 2>&1; then
+    MCP_NOTE="MCP: Claude Code can now use your CRM (server 'meeting-crm'). Try: \"use meeting-crm, what promises are late?\""
+  else
+    MCP_NOTE="MCP: could not register it automatically, see docs/MCP.md."
+  fi
+fi
+
 [ "$OPEN" = 1 ] && command -v open >/dev/null && open "$URL/#/setup" || true
 cat <<EOF
 
@@ -118,4 +132,6 @@ Done. Open $URL/#/setup  (the setup wizard connects Claude, Wispr Flow and your 
   Password: $PASSWORD   (also saved in $DIR/.run/login.txt)
 Until you finish the wizard the app shows a demo dataset.
 Stop: bash scripts/run.sh stop    Start again: bash scripts/run.sh start
+Remove completely: bash scripts/uninstall.sh
+${MCP_NOTE}
 EOF
