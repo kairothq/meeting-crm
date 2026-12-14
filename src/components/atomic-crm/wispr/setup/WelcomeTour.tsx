@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { PRODUCT_NAME } from "../../../../../product.config.ts";
+import { PRODUCT_NAME, WISPR_SIGNUP_URL } from "../../../../../product.config.ts";
 import { getSupabaseClient } from "../../providers/supabase/supabase";
 import { callAi, isDemoMode } from "../ai/aiClient";
 import { useShowcase } from "../layout/Showcase";
@@ -204,7 +204,11 @@ export const WelcomeTour = () => {
       {exampleNote}
     </div>,
     <div key="wispr" className="space-y-3">
-      <p className="text-[14px] text-ink-2">Wispr Flow records your calls. Connect it to Claude so your meetings can be pulled in.</p>
+      <p className="text-[14px] text-ink-2">Wispr Flow records your calls, so you need an account. Sign up first, then connect it to Claude.</p>
+      <Button className="w-full" onClick={() => window.open(WISPR_SIGNUP_URL, "_blank", "noopener")}>
+        <ExternalLink className="size-3.5" /> Sign up for Wispr Flow (free)
+      </Button>
+      <p className="text-[12px] text-ink-3">Already have it? Go to the steps below. The sign up button is the author's referral link.</p>
       <Numbered
         items={[
           "Open claude.ai, then Settings, then Connectors.",

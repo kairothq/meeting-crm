@@ -20,6 +20,7 @@ docker info    # must succeed (Docker Desktop or Colima running)
 - No git: tell the user to run `xcode-select --install`.
 - Node below 22 or missing: `brew install node` (if Homebrew is missing, point to https://brew.sh).
 - Docker missing or not running: `brew install colima docker && colima start`, or ask them to open Docker Desktop. Wait until `docker info` works.
+- Wispr Flow missing (no `/Applications/Wispr Flow.app`): the CRM reads calls from it, so ask the user to sign up at https://ref.wisprflow.ai/divykairoth/oct (free to start, tell them it is the author's referral link) and offer to open the page. Installing can continue meanwhile.
 - 8 GB of RAM is enough, but warn that the first start downloads several Docker images (a few minutes).
 
 ## 2. Ask three things

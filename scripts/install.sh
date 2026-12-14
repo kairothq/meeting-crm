@@ -18,6 +18,7 @@ set -euo pipefail
 
 REPO_URL_DEFAULT="https://github.com/kairothq/meeting-crm" # placeholder, set when the public repo exists
 SLUG="meeting-crm"
+WISPR_SIGNUP_URL="https://ref.wisprflow.ai/divykairoth/oct" # the author's referral link, same as product.config.ts
 DIR=""; REPO="$REPO_URL_DEFAULT"; NAME=""; EMAIL=""; WISPR_NAME=""; LAUNCHD=""; OPEN=1
 PREFIX=""; PROJECT_ID=""; VITE_PORT=5173; HELPER_PORT=8766; DRY=0; MCP=1
 while [ $# -gt 0 ]; do
@@ -47,6 +48,17 @@ NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
 command -v docker >/dev/null || die "Docker is missing. Install Docker Desktop or Colima (brew install colima docker && colima start)."
 docker info >/dev/null 2>&1 || die "Docker is installed but not running. Start Docker Desktop, or run: colima start"
 command -v claude >/dev/null || echo "WARNING: the claude CLI was not found. The app works, but sync and AI features need Claude Code (https://claude.com/claude-code)."
+
+# Wispr Flow records the calls, so without it there is nothing to fill the CRM with.
+if [ "$(uname)" = Darwin ] && [ ! -d "/Applications/Wispr Flow.app" ] && [ ! -d "$HOME/Applications/Wispr Flow.app" ]; then
+  echo "Wispr Flow was not found on this Mac. The CRM reads your calls from it, so you need an account (free to start)."
+  echo "  Sign up: $WISPR_SIGNUP_URL   (the author's referral link)"
+  if [ "$DRY" = 0 ] && [ "$OPEN" = 1 ] && [ -t 1 ]; then   # only when a person can answer
+    WISPR_OPEN=""
+    ask WISPR_OPEN "Open the sign up page now? You can finish it while this installs (Y/n)" "Y"
+    case "$WISPR_OPEN" in n*|N*) ;; *) open "$WISPR_SIGNUP_URL" || true;; esac
+  fi
+fi
 
 if [ "$DRY" = 1 ]; then
   say "Dry run: requirements are fine. A real run would now:"

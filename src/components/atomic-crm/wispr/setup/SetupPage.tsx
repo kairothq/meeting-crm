@@ -9,7 +9,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { PRODUCT_NAME } from "../../../../../product.config.ts";
+import { PRODUCT_NAME, WISPR_SIGNUP_URL } from "../../../../../product.config.ts";
 import { getSupabaseClient } from "../../providers/supabase/supabase";
 import { callAi } from "../ai/aiClient";
 import { relativeTime } from "../shared/dates";
@@ -213,8 +213,13 @@ export const SetupPage = () => {
           n={2}
           title="Wispr Flow"
           status={wispr}
-          hint="In claude.ai go to Settings, then Connectors. 1) Find Wispr Flow and click Connect. 2) Sign in to Wispr. 3) Come back and press Check."
+          hint="1) Sign up for Wispr Flow if you do not have it (author's referral link). 2) In claude.ai go to Settings, then Connectors, find Wispr Flow and click Connect. 3) Come back and press Check."
         >
+          {wispr.state !== "ok" && (
+            <Button size="sm" onClick={() => window.open(WISPR_SIGNUP_URL, "_blank", "noopener")}>
+              <ExternalLink className="size-3.5" /> Sign up for Wispr Flow (free)
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => void open("connectors")}>
             <ExternalLink className="size-3.5" /> Open connector settings
           </Button>

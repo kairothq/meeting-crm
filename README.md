@@ -12,7 +12,7 @@ Works with [Wispr Flow](https://wisprflow.ai). Not affiliated with or endorsed b
 
 - A Mac (Apple silicon or Intel). Linux should work except for the background sync job.
 - [Claude Code](https://claude.com/claude-code) logged in with your Claude subscription.
-- [Wispr Flow](https://wisprflow.ai) with its meeting recording, and the Wispr Flow connector switched on in claude.ai (Settings, Connectors).
+- **Wispr Flow first:** [sign up here, free to start](https://ref.wisprflow.ai/divykairoth/oct) (my referral link). Turn on its meeting recording and switch on the Wispr Flow connector in claude.ai (Settings, Connectors).
 - A calendar connected inside Wispr Flow (Google or Outlook).
 - Node 22 or newer, git, and Docker Desktop or Colima. The installer checks all of these and tells you what is missing.
 
