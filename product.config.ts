@@ -7,4 +7,4 @@ export const PRODUCT_SLUG = "meeting-crm"; // plugin name, install folder, launc
 export const REPO_URL = "https://github.com/kairothq/meeting-crm"; // the public repo, not created yet
 // Where people without Wispr Flow sign up. This is the author's referral link, so say so wherever it is shown.
 export const WISPR_SIGNUP_URL = "https://ref.wisprflow.ai/divykairoth/oct";
-export const CONTACT_URL = "https://example.com/contact"; // placeholder: "Need it for your team?"
+export const CONTACT_URL = "https://meeting-crm-site.pages.dev/#team"; // "Need it for your team?"

@@ -108,7 +108,7 @@ What is not: your Claude account and the Wispr Flow connector live in their own 
 
 ## Need it for your team?
 
-[Get in touch](https://example.com/contact). A team version with shared workspaces is possible.
+I can set it up for you or your team. [Get in touch](https://meeting-crm-site.pages.dev/#team).
 
 ## Development
 
